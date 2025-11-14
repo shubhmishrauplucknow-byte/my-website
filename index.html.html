@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mwah Aanya 💗</title>
+  <style>
+    :root{
+      --bg:#fff0f6;
+      --card:#ffffff;
+      --pink:#ff6fa3;
+      --accent:#ff4d8a;
+      --muted:#6b6b6b;
+      --shadow: 0 10px 30px rgba(255,100,150,0.12);
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: radial-gradient(circle at 10% 10%, #ffeef8 0%, var(--bg) 40%),
+                  linear-gradient(180deg, #fff 0%, #fff0f6 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      min-height:100vh;
+      padding:3rem;
+    }
+    .page{width:100%;max-width:520px}
+    .card{
+      background:var(--card);
+      border-radius:18px;
+      padding:28px;
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+      text-align:center;
+    }
+    .title{margin:0 0 6px;font-size:1.4rem;color:var(--accent)}
+    .question-area{min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:12px}
+    .q-text{font-size:1.2rem;margin-bottom:18px;color:#333}
+    .controls{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+    .btn{
+      background:var(--pink);
+      color:white;
+      border:none;
+      padding:10px 18px;
+      border-radius:999px;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow:0 6px 18px rgba(255,110,150,0.18);
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .btn:active{transform:translateY(2px)}
+    .btn.secondary{background:#ffffff;color:var(--accent);border:2px solid #ffd6e8}
+    .small{padding:8px 14px;font-size:.95rem}
+    .hidden{display:none}
+    .toast{
+      position:fixed;
+      left:50%;
+      transform:translateX(-50%);
+      bottom:26px;
+      background:#fff;
+      padding:12px 16px;
+      border-radius:12px;
+      box-shadow:0 8px 24px rgba(0,0,0,0.12);
+      color:#333;
+      font-weight:600;
+      border:2px solid #ffd6ec;
+    }
+    .footer{margin-top:18px;color:var(--muted);font-size:0.9rem;text-align:center}
+    .no-run{position:relative;transition:transform .18s ease;}
+    .hearts{
+      position:absolute;
+      inset: -20% -20%;
+      pointer-events:none;
+      opacity:0.16;
+      background-image: radial-gradient(circle at 10% 10%, #ffd6e8 0 10%, transparent 10%),
+                        radial-gradient(circle at 70% 80%, #fff1f6 0 8%, transparent 8%),
+                        radial-gradient(circle at 40% 40%, #ffeef6 0 7%, transparent 7%);
+      filter: blur(12px);
+    }
+    .final-message{font-size:1.2rem;color:var(--accent);margin-bottom:12px;font-weight:700}
+    .heart{
+      position:absolute;
+      font-size:20px;
+      animation:floatUp 3s linear infinite;
+      transform-origin:center;
+    }
+    @keyframes floatUp{
+      0%{opacity:0; transform:translateY(8px) scale(.6)}
+      10%{opacity:1}
+      100%{opacity:0; transform:translateY(-120px) scale(1.1)}
+    }
+    @media (max-width:520px){
+      .card{padding:20px;border-radius:14px}
+      .q-text{font-size:1.05rem}
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <div class="hearts"></div>
+      <h1 class="title">For Aanya 💖</h1>
+      <div id="question-area" class="question-area"></div>
+      <div id="final" class="final hidden">
+        <div class="final-message">I love you soo much cutu 💖🥰</div>
+        <button id="restart" class="btn">Send again 💌</button>
+      </div>
+      <div id="toast" class="toast hidden"></div>
+    </div>
+    <footer class="footer">Made with 💘</footer>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        id:1,
+        text:"Aanya cutu suno naa",
+        onYes: ()=>nextQuestion(),
+        onNo: ()=>{ showToast("Suno toh ek baar 😤"); nextQuestion(); }
+      },
+      {
+        id:2,
+        text:"Aap mujhse pyaar krti?",
+        onYes: ()=>nextQuestion(),
+        onNo: ()=>{}
+      },
+      {
+        id:3,
+        text:"Kal puchi dogi hoth pe?",
+        onYes: ()=>nextQuestion(),
+        onNo: startLoopingQ3No
+      },
+      {
+        id:4,
+        text:"(Final)",
+        onYes: showFinal,
+        onNo: ()=>{}
+      }
+    ];
+
+    let idx = 0;
+    let qArea = document.getElementById('question-area');
+    let toastEl = document.getElementById('toast');
+    let finalEl = document.getElementById('final');
+
+    function renderQuestion(q){
+      qArea.innerHTML = '';
+      const qText = document.createElement('div');
+      qText.className = 'q-text';
+      qText.textContent = q.text;
+      qArea.appendChild(qText);
+
+      const controls = document.createElement('div');
+      controls.className = 'controls';
+
+      const yes = document.createElement('button');
+      yes.className = 'btn';
+      yes.textContent = 'Yes 😚';
+      yes.onclick = ()=>{
+        stopQ3Loop();
+        q.onYes && q.onYes();
+      };
+
+      const no = document.createElement('button');
+      no.className = 'btn secondary small';
+      no.textContent = 'No 😝';
+      no.onclick = (e)=>{
+        if(q.id===2){
+          moveNoAway(e.target);
+        } else if(q.id===3){
+          q.onNo && q.onNo();
+        } else {
+          q.onNo && q.onNo();
+        }
+      };
+
+      if(q.id===2){
+        no.classList.add('no-run');
+        no.onmouseover = ()=>moveNoAway(no);
+        no.onfocus = ()=>moveNoAway(no);
+      }
+
+      controls.appendChild(yes);
+      controls.appendChild(no);
+      qArea.appendChild(controls);
+    }
+
+    function nextQuestion(){
+      idx++;
+      if(idx>=questions.length){
+        showFinal();
+        return;
+      }
+      renderQuestion(questions[idx]);
+    }
+
+    function showToast(msg, time=1600){
+      toastEl.textContent = msg;
+      toastEl.classList.remove('hidden');
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(()=>{ toastEl.classList.add('hidden') }, time);
+    }
+
+    function moveNoAway(btn){
+      const card = document.querySelector('.card');
+      const rect = card.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      const maxX = Math.max(8, rect.width - btnRect.width - 24);
+      const maxY = Math.max(8, rect.height - btnRect.height - 120);
+      const x = Math.floor( Math.random() * maxX ) - (rect.width/4);
+      const y = Math.floor( Math.random() * maxY ) - 20;
+      btn.style.transform = `translate(${x}px, ${y}px)`;
+      setTimeout(()=>{ btn.style.transform = `translate(0,0)`; }, 850);
+    }
+
+    let q3Interval = null;
+    function startLoopingQ3No(){
+      if(q3Interval) return;
+      const message = "Rone lagunga 😭 dedo na ek puchi 😢";
+      showToast(message, 1000);
+      q3Interval = setInterval(()=>{ showToast(message, 900); }, 1100);
+    }
+
+    function stopQ3Loop(){
+      if(q3Interval){
+        clearInterval(q3Interval);
+        q3Interval = null;
+      }
+    }
+
+    function showFinal(){
+      qArea.innerHTML = '';
+      finalEl.classList.remove('hidden');
+      spawnHearts();
+    }
+
+    document.getElementById('restart').onclick = ()=>{
+      finalEl.classList.add('hidden');
+      idx = 0;
+      renderQuestion(questions[idx]);
+      stopQ3Loop();
+    };
+
+    function spawnHearts(){
+      const card = document.querySelector('.card');
+      for(let i=0;i<18;i++){
+        const h = document.createElement('div');
+        h.className = 'heart';
+        h.textContent = '💗';
+        h.style.left = (10 + Math.random()*80) + '%';
+        h.style.top = (60 + Math.random()*30) + '%';
+        h.style.fontSize = (12 + Math.random()*28) + 'px';
+        h.style.animationDuration = (2 + Math.random()*2) + 's';
+        card.appendChild(h);
+        setTimeout(()=>{ h.remove(); }, 3200);
+      }
+    }
+
+    renderQuestion(questions[idx]);
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='Enter'){
+        const yes = document.querySelector('.btn');
+        yes && yes.click();
+      }
+    });
+  </script>
+</body>
+</html>
